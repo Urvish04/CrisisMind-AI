@@ -6,14 +6,19 @@ from app.models.data_source import DataSource
 from app.models.incident import Incident
 from app.services.ingestion.reliefweb import fetch_reliefweb_reports
 from app.services.ingestion.usgs import fetch_usgs_earthquakes
+from app.services.ingestion.weather import fetch_weather_context
 
 router = APIRouter(prefix="/ingestion", tags=["Data Ingestion"])
 
 
-def _get_or_create_source(db: Session, name: str, base_url: str, description: str) -> DataSource:
+def _get_or_create_source(
+    db: Session, name: str, base_url: str, description: str
+) -> DataSource:
     source = db.query(DataSource).filter(DataSource.name == name).first()
     if not source:
-        source = DataSource(name=name, base_url=base_url, description=description)
+        source = DataSource(
+            name=name, base_url=base_url, description=description
+        )
         db.add(source)
         db.commit()
         db.refresh(source)
@@ -87,3 +92,14 @@ async def ingest_usgs(
     )
     events = await fetch_usgs_earthquakes(limit=limit)
     return _save_events(db, source, events)
+
+
+@router.get("/weather")
+async def get_weather_context(
+    latitude: float = Query(..., ge=-90, le=90),
+    longitude: float = Query(..., ge=-180, le=180),
+):
+    data = await fetch_weather_context(latitude, longitude)
+    if not data:
+        return {"error": "Could not fetch weather context"}
+    return data
