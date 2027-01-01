@@ -1,8 +1,9 @@
 import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./context/ProtectedRoute";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
+import Login from "./Pages/Login";
+import Register from "./Pages/Register";
+import Dashboard from "./Pages/Dashboard";
 
 function Placeholder({ title }) {
   return (
@@ -55,7 +56,7 @@ export default function App() {
           path="/dashboard"
           element={
             <ProtectedRoute>
-              <Placeholder title="Global Disaster Dashboard" />
+              <Dashboard />
             </ProtectedRoute>
           }
         />
