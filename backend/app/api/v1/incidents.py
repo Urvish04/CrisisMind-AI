@@ -9,6 +9,7 @@ from app.db.database import get_db
 from app.models.incident import Incident
 from app.models.user import User
 from app.schemas.incident import IncidentCreate, IncidentOut, IncidentUpdate
+from app.services.severity import assess_severity
 
 router = APIRouter(prefix="/incidents", tags=["Incidents"])
 
@@ -103,3 +104,37 @@ def delete_incident(
     db.delete(incident)
     db.commit()
     return None
+
+
+@router.get("/{incident_id}/severity")
+def get_incident_severity(incident_id: int, db: Session = Depends(get_db)):
+    incident = db.query(Incident).filter(Incident.id == incident_id).first()
+    if not incident:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    return assess_severity(
+        disaster_type=incident.disaster_type,
+        severity_score=incident.severity_score,
+        country=incident.country,
+    )
+
+
+@router.post("/{incident_id}/severity/recalculate")
+def recalculate_incident_severity(
+    incident_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    incident = db.query(Incident).filter(Incident.id == incident_id).first()
+    if not incident:
+        raise HTTPException(status_code=404, detail="Incident not found")
+
+    result = assess_severity(
+        disaster_type=incident.disaster_type,
+        severity_score=incident.severity_score,
+        country=incident.country,
+    )
+    incident.severity_score = result["score"]
+    incident.severity_label = result["label"]
+    db.commit()
+    db.refresh(incident)
+    return result
