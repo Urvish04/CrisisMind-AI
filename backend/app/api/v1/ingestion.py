@@ -5,33 +5,26 @@ from app.db.database import get_db
 from app.models.data_source import DataSource
 from app.models.incident import Incident
 from app.services.ingestion.reliefweb import fetch_reliefweb_reports
+from app.services.ingestion.usgs import fetch_usgs_earthquakes
 
 router = APIRouter(prefix="/ingestion", tags=["Data Ingestion"])
 
 
-@router.post("/events")
-async def ingest_events(
-    limit: int = Query(default=10, ge=1, le=50),
-    db: Session = Depends(get_db),
-):
-    # Ensure GDACS source exists
-    source = db.query(DataSource).filter(DataSource.name == "GDACS").first()
+def _get_or_create_source(db: Session, name: str, base_url: str, description: str) -> DataSource:
+    source = db.query(DataSource).filter(DataSource.name == name).first()
     if not source:
-        source = DataSource(
-            name="GDACS",
-            base_url="https://www.gdacs.org",
-            description="Global Disaster Alert and Coordination System",
-        )
+        source = DataSource(name=name, base_url=base_url, description=description)
         db.add(source)
         db.commit()
         db.refresh(source)
+    return source
 
-    events = await fetch_reliefweb_reports(limit=limit)
+
+def _save_events(db: Session, source: DataSource, events: list[dict]) -> dict:
     inserted = 0
     skipped = 0
 
     for ev in events:
-        # Simple duplicate check by source_url
         if ev.get("source_url"):
             exists = (
                 db.query(Incident)
@@ -64,3 +57,33 @@ async def ingest_events(
         "inserted": inserted,
         "skipped_duplicates": skipped,
     }
+
+
+@router.post("/events")
+async def ingest_events(
+    limit: int = Query(default=10, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    source = _get_or_create_source(
+        db,
+        name="GDACS",
+        base_url="https://www.gdacs.org",
+        description="Global Disaster Alert and Coordination System",
+    )
+    events = await fetch_reliefweb_reports(limit=limit)
+    return _save_events(db, source, events)
+
+
+@router.post("/usgs")
+async def ingest_usgs(
+    limit: int = Query(default=10, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    source = _get_or_create_source(
+        db,
+        name="USGS",
+        base_url="https://earthquake.usgs.gov",
+        description="United States Geological Survey Earthquake Feed",
+    )
+    events = await fetch_usgs_earthquakes(limit=limit)
+    return _save_events(db, source, events)
