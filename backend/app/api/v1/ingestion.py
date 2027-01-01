@@ -9,6 +9,7 @@ from app.services.ingestion.usgs import fetch_usgs_earthquakes
 from app.services.ingestion.weather import fetch_weather_context
 from app.services.ingestion.geocoding import geocode_place, reverse_geocode
 from app.services.ingestion.normalize import normalize_event
+from app.services.scheduler import INGESTION_LOGS
 
 router = APIRouter(prefix="/ingestion", tags=["Data Ingestion"])
 
@@ -64,6 +65,9 @@ def _save_events(db: Session, source: DataSource, events: list[dict]) -> dict:
         db.add(incident)
         inserted += 1
 
+    source.last_fetched_at = __import__("datetime").datetime.now(
+        __import__("datetime").timezone.utc
+    )
     db.commit()
     return {
         "fetched": len(events),
@@ -132,3 +136,22 @@ async def osm_reverse_geocode(
     if not result:
         return {"error": "Could not reverse geocode coordinates"}
     return result
+
+
+@router.get("/logs")
+def get_ingestion_logs(limit: int = Query(default=20, ge=1, le=100)):
+    return {"logs": INGESTION_LOGS[-limit:]}
+
+
+@router.get("/freshness")
+def get_data_freshness(db: Session = Depends(get_db)):
+    sources = db.query(DataSource).all()
+    return {
+        "sources": [
+            {
+                "name": s.name,
+                "last_fetched_at": s.last_fetched_at,
+            }
+            for s in sources
+        ]
+    }
