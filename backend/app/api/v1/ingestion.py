@@ -8,6 +8,7 @@ from app.services.ingestion.reliefweb import fetch_reliefweb_reports
 from app.services.ingestion.usgs import fetch_usgs_earthquakes
 from app.services.ingestion.weather import fetch_weather_context
 from app.services.ingestion.geocoding import geocode_place, reverse_geocode
+from app.services.ingestion.normalize import normalize_event
 
 router = APIRouter(prefix="/ingestion", tags=["Data Ingestion"])
 
@@ -28,9 +29,15 @@ def _get_or_create_source(
 
 def _save_events(db: Session, source: DataSource, events: list[dict]) -> dict:
     inserted = 0
-    skipped = 0
+    skipped_duplicates = 0
+    skipped_invalid = 0
 
-    for ev in events:
+    for raw_ev in events:
+        ev = normalize_event(raw_ev, source.name)
+        if not ev:
+            skipped_invalid += 1
+            continue
+
         if ev.get("source_url"):
             exists = (
                 db.query(Incident)
@@ -38,15 +45,15 @@ def _save_events(db: Session, source: DataSource, events: list[dict]) -> dict:
                 .first()
             )
             if exists:
-                skipped += 1
+                skipped_duplicates += 1
                 continue
 
         incident = Incident(
-            title=ev["title"][:500],
+            title=ev["title"],
             description=ev.get("description"),
-            disaster_type=ev.get("disaster_type", "other"),
-            latitude=ev.get("latitude", 0.0),
-            longitude=ev.get("longitude", 0.0),
+            disaster_type=ev["disaster_type"],
+            latitude=ev["latitude"],
+            longitude=ev["longitude"],
             country=ev.get("country"),
             event_date=ev["event_date"],
             severity_score=ev.get("severity_score"),
@@ -61,7 +68,8 @@ def _save_events(db: Session, source: DataSource, events: list[dict]) -> dict:
     return {
         "fetched": len(events),
         "inserted": inserted,
-        "skipped_duplicates": skipped,
+        "skipped_duplicates": skipped_duplicates,
+        "skipped_invalid": skipped_invalid,
     }
 
 
