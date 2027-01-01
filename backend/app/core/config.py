@@ -15,9 +15,11 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
     # AI
+    GEMINI_API_KEY: str = ""
     DEEPSEEK_API_KEY: str = ""
-    DEEPSEEK_BASE_URL: str = "https://api.deepseek.com"
+    DEEPSEEK_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
+    # Ingestion
     RELIEFWEB_APPNAME: str = "crisismind-ai"
 
     # CORS
