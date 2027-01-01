@@ -1,0 +1,73 @@
+from pathlib import Path
+from typing import Any
+
+from qdrant_client import QdrantClient
+from qdrant_client.models import Distance, PointStruct, VectorParams
+
+from app.core.logging import logger
+
+COLLECTION_NAME = "crisis_incidents"
+VECTOR_SIZE = 384  # all-MiniLM-L6-v2
+
+_QDRANT_PATH = Path(__file__).resolve().parents[4] / "qdrant_data"
+_client: QdrantClient | None = None
+
+
+def get_client() -> QdrantClient:
+    global _client
+    if _client is None:
+        _QDRANT_PATH.mkdir(parents=True, exist_ok=True)
+        _client = QdrantClient(path=str(_QDRANT_PATH))
+        logger.info(f"Qdrant local client initialized at {_QDRANT_PATH}")
+    return _client
+
+
+def ensure_collection() -> None:
+    client = get_client()
+    existing = [c.name for c in client.get_collections().collections]
+    if COLLECTION_NAME not in existing:
+        client.create_collection(
+            collection_name=COLLECTION_NAME,
+            vectors_config=VectorParams(size=VECTOR_SIZE, distance=Distance.COSINE),
+        )
+        logger.info(f"Created Qdrant collection: {COLLECTION_NAME}")
+
+
+def upsert_incident_vector(
+    incident_id: int,
+    embedding: list[float],
+    payload: dict[str, Any] | None = None,
+) -> None:
+    ensure_collection()
+    client = get_client()
+    client.upsert(
+        collection_name=COLLECTION_NAME,
+        points=[
+            PointStruct(
+                id=incident_id,
+                vector=embedding,
+                payload=payload or {"incident_id": incident_id},
+            )
+        ],
+    )
+
+
+def search_similar(
+    query_embedding: list[float],
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    ensure_collection()
+    client = get_client()
+    results = client.query_points(
+        collection_name=COLLECTION_NAME,
+        query=query_embedding,
+        limit=limit,
+    )
+    return [
+        {
+            "incident_id": r.id,
+            "score": r.score,
+            "payload": r.payload,
+        }
+        for r in results.points
+    ]

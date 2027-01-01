@@ -3,3 +3,6 @@ uvicorn[standard]
 pydantic
 pydantic-settings
 python-dotenv
+sentence-transformers
+qdrant-client
+apscheduler
