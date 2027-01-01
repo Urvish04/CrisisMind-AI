@@ -7,6 +7,7 @@ from app.models.incident import Incident
 from app.services.ingestion.reliefweb import fetch_reliefweb_reports
 from app.services.ingestion.usgs import fetch_usgs_earthquakes
 from app.services.ingestion.weather import fetch_weather_context
+from app.services.ingestion.geocoding import geocode_place, reverse_geocode
 
 router = APIRouter(prefix="/ingestion", tags=["Data Ingestion"])
 
@@ -103,3 +104,23 @@ async def get_weather_context(
     if not data:
         return {"error": "Could not fetch weather context"}
     return data
+
+
+@router.get("/geocode")
+async def osm_geocode(
+    q: str = Query(..., min_length=2),
+    limit: int = Query(default=3, ge=1, le=10),
+):
+    results = await geocode_place(q, limit=limit)
+    return {"query": q, "results": results}
+
+
+@router.get("/reverse-geocode")
+async def osm_reverse_geocode(
+    latitude: float = Query(..., ge=-90, le=90),
+    longitude: float = Query(..., ge=-180, le=180),
+):
+    result = await reverse_geocode(latitude, longitude)
+    if not result:
+        return {"error": "Could not reverse geocode coordinates"}
+    return result
