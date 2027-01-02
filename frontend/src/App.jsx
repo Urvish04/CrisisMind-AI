@@ -5,6 +5,7 @@ import Login from "./Pages/Login";
 import Register from "./Pages/Register";
 import Dashboard from "./Pages/Dashboard";
 import MapView from "./Pages/MapView";
+import IncidentDetails from "./Pages/IncidentDetails";
 
 function Placeholder({ title }) {
   return (
@@ -81,7 +82,7 @@ export default function App() {
           path="/incidents/:id"
           element={
             <ProtectedRoute>
-              <Placeholder title="Incident Details" />
+              <IncidentDetails />
             </ProtectedRoute>
           }
         />
