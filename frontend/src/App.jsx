@@ -7,6 +7,7 @@ import Dashboard from "./Pages/Dashboard";
 import MapView from "./Pages/MapView";
 import IncidentDetails from "./Pages/IncidentDetails";
 import AIAssistant from "./Pages/AIAssistant";
+import IncidentExplorer from "./Pages/IncidentExplorer";
 
 function Placeholder({ title }) {
   return (
@@ -67,7 +68,7 @@ export default function App() {
           path="/explorer"
           element={
             <ProtectedRoute>
-              <Placeholder title="Incident Explorer" />
+              <IncidentExplorer />
             </ProtectedRoute>
           }
         />
