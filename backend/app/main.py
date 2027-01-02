@@ -27,7 +27,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Hardcoded CORS origins so Docker frontend (3000) + local Vite (5173) always work
+# Hardcoded CORS origins: local Docker (3000), Vite (5173), and Vercel production
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -35,6 +35,7 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "https://crisis-mind-ai-flame.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
