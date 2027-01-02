@@ -4,6 +4,7 @@ import ProtectedRoute from "./context/ProtectedRoute";
 import Login from "./Pages/Login";
 import Register from "./Pages/Register";
 import Dashboard from "./Pages/Dashboard";
+import MapView from "./Pages/MapView";
 
 function Placeholder({ title }) {
   return (
@@ -72,7 +73,7 @@ export default function App() {
           path="/map"
           element={
             <ProtectedRoute>
-              <Placeholder title="Global Disaster Map" />
+              <MapView />
             </ProtectedRoute>
           }
         />
