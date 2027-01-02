@@ -32,7 +32,7 @@ export default function Dashboard() {
   if (error) {
     return (
       <div className="container">
-        <div className="error">{error}</div>
+        <div className="error" role="alert">{error}</div>
       </div>
     );
   }
@@ -40,7 +40,7 @@ export default function Dashboard() {
   if (!data) {
     return (
       <div className="container">
-        <div className="spinner" />
+        <div className="spinner" role="status" aria-label="Loading dashboard" />
         <div className="loading-text">Loading dashboard...</div>
       </div>
     );

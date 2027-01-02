@@ -4,7 +4,6 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import api from "../API/client";
 
-// Leaflet default icon fix (Vite bundles assets differently)
 const defaultIcon = new L.Icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
   iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
@@ -57,7 +56,7 @@ export default function MapView() {
   if (loading) {
     return (
       <div className="container">
-        <div className="spinner" />
+        <div className="spinner" role="status" aria-label="Loading map" />
         <div className="loading-text">Loading map...</div>
       </div>
     );
@@ -70,7 +69,7 @@ export default function MapView() {
         Interactive OpenStreetMap view of collected disaster incidents.
       </p>
 
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error" role="alert">{error}</div>}
 
       <div className="suggestion-chips" style={{ marginBottom: 14 }}>
         {CATEGORIES.map((cat) => (
@@ -94,7 +93,10 @@ export default function MapView() {
       </div>
 
       <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-        <div style={{ height: 540, width: "100%" }}>
+        <div
+          style={{ height: 540, width: "100%" }}
+          aria-label="Interactive global disaster map"
+        >
           <MapContainer
             center={[20, 0]}
             zoom={2}

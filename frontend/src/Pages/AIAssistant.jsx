@@ -60,7 +60,7 @@ export default function AIAssistant() {
 
       <div className="card">
         <div className="chat-box">
-          <div className="chat-messages">
+          <div className="chat-messages" aria-live="polite" aria-label="Chat messages">
             {messages.length === 0 && (
               <div className="msg msg-ai">
                 Hello — I am CrisisMind AI. Ask me about recent earthquakes, floods,
@@ -93,7 +93,7 @@ export default function AIAssistant() {
             ))}
 
             {loading && (
-              <div className="msg msg-ai">
+              <div className="msg msg-ai" aria-live="polite">
                 Thinking...
               </div>
             )}
@@ -120,6 +120,7 @@ export default function AIAssistant() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={loading}
+              aria-label="Ask the AI assistant a question"
             />
             <button className="btn" disabled={loading || !input.trim()}>
               Send
