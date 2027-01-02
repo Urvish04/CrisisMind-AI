@@ -1,4 +1,4 @@
-from pathlib import Path
+import os
 from typing import Any
 
 from qdrant_client import QdrantClient
@@ -9,16 +9,23 @@ from app.core.logging import logger
 COLLECTION_NAME = "crisis_incidents"
 VECTOR_SIZE = 384  # all-MiniLM-L6-v2
 
-_QDRANT_PATH = Path(__file__).resolve().parents[4] / "qdrant_data"
+QDRANT_URL = os.getenv("QDRANT_URL")
+
 _client: QdrantClient | None = None
 
 
 def get_client() -> QdrantClient:
     global _client
     if _client is None:
-        _QDRANT_PATH.mkdir(parents=True, exist_ok=True)
-        _client = QdrantClient(path=str(_QDRANT_PATH))
-        logger.info(f"Qdrant local client initialized at {_QDRANT_PATH}")
+        if QDRANT_URL:
+            _client = QdrantClient(url=QDRANT_URL)
+            logger.info(f"Qdrant client connected to server at {QDRANT_URL}")
+        else:
+            from pathlib import Path
+            local_path = Path(__file__).resolve().parents[4] / "qdrant_data"
+            local_path.mkdir(parents=True, exist_ok=True)
+            _client = QdrantClient(path=str(local_path))
+            logger.info(f"Qdrant local client initialized at {local_path}")
     return _client
 
 

@@ -22,8 +22,13 @@ class Settings(BaseSettings):
     # Ingestion
     RELIEFWEB_APPNAME: str = "crisismind-ai"
 
-    # CORS
-    CORS_ORIGINS: list[str] = ["http://localhost:5173"]
+    # CORS — include Docker frontend (3000) + local Vite (5173)
+    CORS_ORIGINS: list[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
 
     class Config:
         env_file = ".env"

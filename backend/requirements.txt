@@ -3,6 +3,14 @@ uvicorn[standard]
 pydantic
 pydantic-settings
 python-dotenv
+sqlalchemy
+alembic
+psycopg[binary]
+python-multipart
+passlib[bcrypt]
+python-jose[cryptography]
+pydantic[email]
+httpx
 sentence-transformers
 qdrant-client
 apscheduler

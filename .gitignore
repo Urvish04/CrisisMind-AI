@@ -225,3 +225,9 @@ __marimo__/
 
 qdrant_data/
 backend/qdrant_data/
+
+
+# Docker / local data
+.env
+pgdata/
+qdrant_data/
