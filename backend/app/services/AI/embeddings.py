@@ -1,17 +1,16 @@
 import re
 from typing import Any
 
-from sentence_transformers import SentenceTransformer
-
 from app.core.logging import logger
 
 MODEL_NAME = "all-MiniLM-L6-v2"
-_model: SentenceTransformer | None = None
+_model = None
 
 
-def get_model() -> SentenceTransformer:
+def get_model():
     global _model
     if _model is None:
+        from sentence_transformers import SentenceTransformer
         logger.info(f"Loading embedding model: {MODEL_NAME}")
         _model = SentenceTransformer(MODEL_NAME)
         logger.info("Embedding model loaded")

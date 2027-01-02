@@ -4,8 +4,6 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.models.incident import Incident
-from app.services.AI.embeddings import generate_embedding
-from app.services.AI.vector_store import search_similar
 
 
 def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -23,12 +21,19 @@ def find_potential_duplicates(
     similarity_threshold: float = 0.80,
 ) -> list[dict[str, Any]]:
     """
-    Identify potentially duplicate incident reports using:
-    - embedding similarity (Qdrant)
-    - geographic distance (haversine)
-    - disaster type matching
-    Original sources are preserved; this only flags potential duplicates.
+    Identify potentially duplicate incident reports using embedding similarity
+    and geographic distance. Disabled in cloud mode (no embeddings model).
     """
+    from app.services.AI.cloud_mode import is_cloud_mode
+
+    if is_cloud_mode():
+        # Cloud mode: embeddings/Qdrant are not available on free tier
+        return []
+
+    # Lazy imports so cloud mode never loads heavy ML libraries
+    from app.services.AI.embeddings import generate_embedding
+    from app.services.AI.vector_store import search_similar
+
     incident = db.query(Incident).filter(Incident.id == incident_id).first()
     if not incident:
         return []

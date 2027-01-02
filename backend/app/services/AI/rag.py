@@ -8,7 +8,7 @@ from app.db.database import SessionLocal
 from app.models.incident import Incident
 
 
-def _format_context(incidents: list[Incident]) -> str:
+def _format_db_context(incidents: list[Incident]) -> str:
     lines = []
     for i, inc in enumerate(incidents, start=1):
         lines.append(
@@ -19,7 +19,7 @@ def _format_context(incidents: list[Incident]) -> str:
     return "\n".join(lines)
 
 
-def _extract_citations(incidents: list[Incident]) -> list[dict[str, Any]]:
+def _db_citations(incidents: list[Incident]) -> list[dict[str, Any]]:
     return [
         {
             "incident_id": inc.id,
@@ -31,8 +31,36 @@ def _extract_citations(incidents: list[Incident]) -> list[dict[str, Any]]:
     ]
 
 
+def _format_vector_context(hits: list[dict[str, Any]]) -> str:
+    lines = []
+    for i, h in enumerate(hits, start=1):
+        p = h.get("payload") or {}
+        lines.append(
+            f"[{i}] ID {h.get('incident_id')} | {p.get('title', 'Unknown')} | "
+            f"Type: {p.get('disaster_type', 'unknown')} | "
+            f"Country: {p.get('country', 'unknown')} | "
+            f"Severity: {p.get('severity_label', 'unknown')} | "
+            f"Date: {p.get('event_date', 'unknown')} | "
+            f"Source: {p.get('source_url', 'N/A')}"
+        )
+    return "\n".join(lines)
+
+
+def _vector_citations(hits: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "incident_id": h.get("incident_id"),
+            "title": (h.get("payload") or {}).get("title"),
+            "source_url": (h.get("payload") or {}).get("source_url"),
+            "score": round(h.get("score", 0), 3),
+        }
+        for h in hits
+    ]
+
+
 async def rag_answer(question: str, limit: int = 5) -> dict[str, Any]:
     if is_cloud_mode():
+        # Cloud mode: skip embeddings/Qdrant, use latest incidents from DB
         db = SessionLocal()
         try:
             incidents = (
@@ -51,28 +79,28 @@ async def rag_answer(question: str, limit: int = 5) -> dict[str, Any]:
                 "used_context": False,
             }
 
-        context = _format_context(incidents)
+        context = _format_db_context(incidents)
         answer = await call_deepseek(messages=qa_prompt(question, context))
 
         if not answer:
-            fallback = (
-                "The AI model is temporarily unavailable. Here are the most recent "
-                "incidents from the database:\n\n" + context
-            )
             return {
-                "answer": fallback,
-                "citations": _extract_citations(incidents),
+                "answer": (
+                    "The AI model is temporarily unavailable. Here are the most recent "
+                    "incidents from the database:\n\n" + context
+                ),
+                "citations": _db_citations(incidents),
                 "used_context": True,
                 "fallback": True,
             }
 
+        logger.info(f"[cloud] RAG answer generated for: {question[:80]}")
         return {
             "answer": answer,
-            "citations": _extract_citations(incidents),
+            "citations": _db_citations(incidents),
             "used_context": True,
         }
 
-    # Local mode: full RAG pipeline (embeddings + Qdrant)
+    # Local mode: embeddings + Qdrant (imports delayed until this branch runs)
     from app.services.AI.embeddings import generate_embedding
     from app.services.AI.vector_store import search_similar
 
@@ -86,47 +114,19 @@ async def rag_answer(question: str, limit: int = 5) -> dict[str, Any]:
             "used_context": False,
         }
 
-    context_lines = []
-    for i, h in enumerate(hits, start=1):
-        p = h.get("payload") or {}
-        context_lines.append(
-            f"[{i}] ID {h.get('incident_id')} | {p.get('title', 'Unknown')} | "
-            f"Type: {p.get('disaster_type', 'unknown')} | "
-            f"Country: {p.get('country', 'unknown')} | "
-            f"Severity: {p.get('severity_label', 'unknown')} | "
-            f"Date: {p.get('event_date', 'unknown')} | "
-            f"Source: {p.get('source_url', 'N/A')}"
-        )
-    context = "\n".join(context_lines)
-
+    context = _format_vector_context(hits)
     answer = await call_deepseek(messages=qa_prompt(question, context))
 
     if not answer:
         return {
             "answer": "The AI model is temporarily unavailable.\n\n" + context,
-            "citations": [
-                {
-                    "incident_id": h.get("incident_id"),
-                    "title": (h.get("payload") or {}).get("title"),
-                    "source_url": (h.get("payload") or {}).get("source_url"),
-                    "score": round(h.get("score", 0), 3),
-                }
-                for h in hits
-            ],
+            "citations": _vector_citations(hits),
             "used_context": True,
             "fallback": True,
         }
 
     return {
         "answer": answer,
-        "citations": [
-            {
-                "incident_id": h.get("incident_id"),
-                "title": (h.get("payload") or {}).get("title"),
-                "source_url": (h.get("payload") or {}).get("source_url"),
-                "score": round(h.get("score", 0), 3),
-            }
-            for h in hits
-        ],
+        "citations": _vector_citations(hits),
         "used_context": True,
     }

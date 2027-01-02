@@ -1,9 +1,6 @@
 import os
 from typing import Any
 
-from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
-
 from app.core.logging import logger
 
 COLLECTION_NAME = "crisis_incidents"
@@ -11,11 +8,13 @@ VECTOR_SIZE = 384  # all-MiniLM-L6-v2
 
 QDRANT_URL = os.getenv("QDRANT_URL")
 
-_client: QdrantClient | None = None
+_client = None
 
 
-def get_client() -> QdrantClient:
+def get_client():
     global _client
+    from qdrant_client import QdrantClient
+
     if _client is None:
         if QDRANT_URL:
             _client = QdrantClient(url=QDRANT_URL)
@@ -30,6 +29,8 @@ def get_client() -> QdrantClient:
 
 
 def ensure_collection() -> None:
+    from qdrant_client.models import Distance, VectorParams
+
     client = get_client()
     existing = [c.name for c in client.get_collections().collections]
     if COLLECTION_NAME not in existing:
@@ -45,6 +46,8 @@ def upsert_incident_vector(
     embedding: list[float],
     payload: dict[str, Any] | None = None,
 ) -> None:
+    from qdrant_client.models import PointStruct
+
     ensure_collection()
     client = get_client()
     client.upsert(
