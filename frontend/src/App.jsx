@@ -6,6 +6,7 @@ import Register from "./Pages/Register";
 import Dashboard from "./Pages/Dashboard";
 import MapView from "./Pages/MapView";
 import IncidentDetails from "./Pages/IncidentDetails";
+import AIAssistant from "./Pages/AIAssistant";
 
 function Placeholder({ title }) {
   return (
@@ -90,7 +91,7 @@ export default function App() {
           path="/assistant"
           element={
             <ProtectedRoute>
-              <Placeholder title="AI Assistant" />
+              <AIAssistant />
             </ProtectedRoute>
           }
         />
